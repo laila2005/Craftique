@@ -1,76 +1,79 @@
-# Craftique - Handmade Products Marketplace
+# 🧶 Craftique: Handmade Products Marketplace
 
-Craftique is a modern, full-stack marketplace for handmade goods. It replaces the legacy monolithic PHP application with a completely decoupled architecture using **Laravel 11** for the RESTful backend API and **React (Vite)** for the dynamic frontend.
+A multi-vendor marketplace for handmade goods. Artisans list products, buyers browse, favorite, review and check out, and admins approve listings and manage orders. It is a rebuild of an earlier monolithic PHP app as a decoupled **Laravel 11 REST API** and a **React (Vite) single-page app**.
 
-## Architecture & Technology Stack
+## Features
 
-The project has been restructured into two main directories:
+**Buyers**
+- Browse and view products, each showing its artisan.
+- Cart, checkout with **promo codes**, order confirmation, and a profile page.
+- Leave reviews and toggle favorites on products.
 
-### 1. Backend (`/backend`)
-A headless REST API built on **Laravel 11** and **MySQL/SQLite** (currently using SQLite for out-of-the-box local execution).
-- **Laravel Sanctum:** Provides multi-guard authentication (`admin`, `seller`, `buyer`) using scoped API tokens.
-- **Eloquent ORM:** Handles complex relationships between `Products`, `Sellers`, `Users` (buyers), `Orders`, `Carts`, and `Reviews`.
-- **Soft Deletes:** Products use soft deletes so that if a seller "deletes" an item, it is archived and previous order histories are not broken.
-- **REST API (`routes/api.php`):** Serves versioned JSON responses using Laravel API Resources.
+**Sellers (artisans)**
+- Own registration and login.
+- Create, edit and delete their own products (a policy keeps them to their own listings).
 
-### 2. Frontend (`/frontend`)
-A responsive Single Page Application (SPA) built with **React** and **Vite**.
-- **Tailwind CSS:** Provides a premium, utility-first design system with custom brand colors (`craft` palette).
-- **Axios:** Handles asynchronous HTTP requests to the Laravel API.
-- **Lucide React:** Supplies modern, lightweight SVG icons.
+**Admins**
+- Dashboard with platform stats, orders, customers and settings screens.
+- Update order status; **approve or reject** pending products before they go live.
 
+**Platform**
+- Three separate login types (admin, seller, buyer) using **Laravel Sanctum** tokens with role abilities (`role:admin`, `role:seller`, `role:buyer`).
+- Soft-deleted products, so old order history is never broken.
+- JSON responses through Laravel API Resources, versioned under `/api/v1`.
 
+## Architecture
 
-## Database Schema Highlights
-- **Admins:** Superusers with full access to the platform.
-- **Sellers:** Independent artisans who manage their own stores, descriptions, and product inventories.
-- **Users:** Customers who browse products, add them to carts, check out, and leave reviews.
-- **Products:** The core entity, linking to `seller_id`, tracking stock, and supporting image URLs.
+```
+React + Vite + Tailwind  ──HTTP/JSON──►  Laravel 11 API (Sanctum)  ──►  SQLite / MySQL
+   frontend/                                backend/
+```
 
-## How to Run the Application
+| Area | Details |
+| --- | --- |
+| API | Controllers for auth, seller auth, products, seller products, checkout, reviews, favorites, promo codes, admin |
+| Models | `Admin`, `Seller`, `User`, `Product`, `Cart`, `CartItem`, `Order`, `OrderItem`, `Review`, `Favorite`, `PromoCode` |
+| Database | Migrations and seeders create sample sellers, products and promo codes |
+| Frontend | Pages for home, product detail, cart, checkout, login/register, profile, seller area and admin area; `AuthContext` and `CartContext` for state; `PrivateRoute` guards |
 
-### 1. Run the Backend API
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
-2. Ensure you have PHP 8.2+ installed.
-3. Install PHP dependencies:
-   ```bash
-   composer install
-   ```
-4. Run the database migrations and seeders (this will create the SQLite database and populate it with realistic dummy products and sellers):
-   ```bash
-   php artisan migrate:fresh --seed
-   ```
-5. Start the Laravel development server:
-   ```bash
-   php artisan serve
-   ```
-   *The API will be available at `http://127.0.0.1:8000`*
+### Main endpoints (`/api/v1`)
 
-### 2. Run the React Frontend
-1. Open a new terminal and navigate to the frontend directory:
-   ```bash
-   cd frontend
-   ```
-2. Install Node.js dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the Vite development server:
-   ```bash
-   npm run dev
-   ```
-   *The frontend will be available at `http://localhost:5173`*
+| Method | Path | Access |
+| --- | --- | --- |
+| `POST` | `/register`, `/login`, `/seller/register`, `/seller/login` | public |
+| `GET` | `/products`, `/products/{id}` | public |
+| `POST` | `/checkout`, `/products/{id}/reviews`, `/products/{id}/favorite`, `/promo-codes/validate` | buyer |
+| `GET` / `POST` / `PUT` / `DELETE` | `/seller/products…` | seller |
+| `GET` / `PUT` | `/admin/stats`, `/admin/orders`, `/admin/products/pending`, `/admin/products/{id}/status` | admin |
 
-## Key Features Implemented (MVP)
-- **RESTful Endpoints:** Fetch all products and display them dynamically.
-- **Multi-vendor Support:** Each product displays its artisan/seller information.
-- **Premium UI:** A high-quality design aesthetics using Tailwind CSS, featuring hover effects, responsive grids, and clean typography.
-- **Real Dummy Data:** The database seeder (`DatabaseSeeder.php`) populates the store with beautiful, realistic Unsplash images of handmade crafts (ceramics, knits, soaps).
+## Tech stack
 
-## Future Roadmap (Next Steps)
-- Connect the frontend shopping cart UI to the `POST /api/cart` endpoint.
-- Build the Seller Dashboard React components to allow artisans to upload new products and manage orders.
-- Implement the Laravel Gates & Policies for strict Role-Based Access Control on the edit/delete endpoints.
+**Backend:** PHP 8.2+ · Laravel 11 · Laravel Sanctum · Eloquent · SQLite (MySQL supported)
+**Frontend:** React · Vite · Tailwind CSS · Axios · Lucide icons
+
+## Run it locally
+
+**Requirements:** PHP 8.2+, Composer, Node.js 18+.
+
+```bash
+# API
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate:fresh --seed     # creates the SQLite DB with sample data
+php artisan serve                    # http://127.0.0.1:8000
+
+# Frontend (second terminal)
+cd frontend
+npm install
+npm run dev                          # http://localhost:5173
+```
+
+## Status
+
+A working MVP with the full buyer, seller and admin flows above. Not deployed, and the backend has only Laravel's placeholder tests so far, so adding feature tests for checkout and the permission rules is the next step.
+
+---
+
+Built by [Laila Mohamed Fikry](https://my-portfolio-mm2c.vercel.app/)
